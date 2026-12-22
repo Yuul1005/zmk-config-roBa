@@ -1,0 +1,25 @@
+description: |
+  トラックボールの動きをキー入力などに変える input processor。
+  zmk-pmw3610-driver (kumamuk-git) の ball action (arrows / volume) と同じ動作をする。
+
+compatible: "roba,input-processor-ball-action"
+
+include: ip_zero_param.yaml
+
+properties:
+  bindings:
+    type: phandle-array
+    required: true
+    description: 右・左・上・下の順に、実行する behavior を4つ並べる
+  tick:
+    type: int
+    default: 20
+    description: 1回実行するのに必要な移動量。大きいほど鈍くなる
+  tap-ms:
+    type: int
+    default: 5
+    description: 押してから離すまでの時間 (ミリ秒)
+  wait-ms:
+    type: int
+    default: 5
+    description: 離してから次を押すまでの時間 (ミリ秒)

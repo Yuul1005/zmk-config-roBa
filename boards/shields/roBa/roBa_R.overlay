@@ -1,5 +1,4 @@
 #include "roBa.dtsi"
-#include <input/processors.dtsi>
 #include <dt-bindings/zmk/keys.h>
 
 &default_transform {
@@ -15,30 +14,77 @@
             , <&gpio0 10 GPIO_ACTIVE_HIGH>
             ;
 };
+
 / {
-    trackball_listener {
-        status = "okay";
+    // レイヤー3: トラックボールで矢印キー
+    ball_arrows: ball_arrows {
+        compatible = "roba,input-processor-ball-action";
+        #input-processor-cells = <0>;
+        bindings =
+            <&kp RIGHT_ARROW>,
+            <&kp LEFT_ARROW>,
+            <&kp UP_ARROW>,
+            <&kp DOWN_ARROW>;
+        tick = <10>;
+        tap-ms = <5>;
+        wait-ms = <5>;
+    };
+
+    // レイヤー2: トラックボールの上下で音量
+    ball_volume: ball_volume {
+        compatible = "roba,input-processor-ball-action";
+        #input-processor-cells = <0>;
+        bindings =
+            <&none>,
+            <&none>,
+            <&kp C_VOLUME_UP>,
+            <&kp C_VOLUME_DOWN>;
+        tick = <20>;
+        tap-ms = <5>;
+        wait-ms = <5>;
+    };
+
+    trackball_listener: trackball_listener {
         compatible = "zmk,input-listener";
         device = <&trackball>;
-        input-processors = <&zip_temp_layer 4 2000>;//input processer使用したオートマウスレイヤー(トラボを使用して2sレイヤー4が有効になる)
+        input-processors = <&mouse_runtime_input_processor>;
+
+        // 複数のレイヤーが有効なときは、上に書いたものが優先される
+        scroll {
+            layers = <5>;
+            input-processors = <&zip_xy_to_scroll_mapper>, <&scroll_runtime_input_processor>;
+        };
+
+        arrows {
+            layers = <3>;
+            input-processors = <&ball_arrows>;
+        };
+
+        volume {
+            layers = <2>;
+            input-processors = <&ball_volume>;
+        };
     };
 };
 
-&zip_temp_layer {
-    excluded-positions = <   //input processerを使用したオートマウスレイヤーではキーを打つとオートマウスレイヤーを抜けるが、以下で記載したキーは押してもAMLを抜けない
-        18 // J
-        19 // K
-        7 // I
-        30 // M
-        31 // <
+// カーソル移動。値はすべて初期値で、DYA Studio の Trackball タブから変更できる
+&mouse_runtime_input_processor {
+    // オートマウスレイヤー: トラボを動かすとレイヤー4が有効になり、止めて2秒で抜ける。
+    // 他のキーを打っても抜けるが、レイヤー4に割り当てのあるキー (クリックなど) では抜けない。
+    temp-layer-enabled;
+    temp-layer = <4>;
+    temp-layer-activation-delay-ms = <200>;    // キー入力から200msは発動しない
+    temp-layer-deactivation-delay-ms = <2000>;
+};
 
-        //10 // A
-        //11 // S
-        //23 // X
-        //24 // C
-        //25 // V
-    >;
-     require-prior-idle-ms = <200>; //キー入力から200msはAMLを発動しないようにする。
+// スクロール。値はすべて初期値で、DYA Studio の Trackball タブから変更できる
+&scroll_runtime_input_processor {
+    scale-multiplier = <1>;
+    scale-divisor = <16>;       // 大きいほど遅い
+    y-invert;
+    axis-snap-mode = <2>;       // 縦スクロール中の横ぶれを抑える
+    axis-snap-threshold = <50>; // 横に大きく動かしたときだけ横スクロールする
+    axis-snap-timeout-ms = <1000>;
 };
 
 &pinctrl {
@@ -62,6 +108,9 @@
 
 &xiao_serial { status = "disabled"; };
 
+// センサーと同じピンを使うため無効にする
+&i2c1 { status = "disabled"; };
+
 &spi0 {
     status = "okay";
     compatible = "nordic,nrf-spim";
@@ -72,36 +121,14 @@
 
     trackball: trackball@0 {
         status = "okay";
-        compatible = "pixart,pmw3610";
+        compatible = "cormoran,pmw3610";
         reg = <0>;
         spi-max-frequency = <2000000>;
         irq-gpios = <&gpio0 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
-        //automouse-layer = <4>;         //input processerを使用する場合無効化しておく。
-
-            arrows {
-                layers = <3>;
-                bindings =
-                    <&kp RIGHT_ARROW>,
-                    <&kp LEFT_ARROW>,
-                    <&kp UP_ARROW>,
-                    <&kp DOWN_ARROW>;
-
-                tick = <10>;
-                wait-ms = <5>;
-                tap-ms = <5>;
-            };
-
-            volume {
-                layers = <2>;
-                bindings =
-                        <&none>,
-                        <&none>,
-                        <&kp C_VOLUME_UP>,
-                        <&kp C_VOLUME_DOWN>;
-
-                wait-ms = <5>;
-                tap-ms = <5>;
-            };
-
+        cpi = <400>;
+        evt-type = <INPUT_EV_REL>;
+        x-input-code = <INPUT_REL_X>;
+        y-input-code = <INPUT_REL_Y>;
+        settings-id = "ball";
     };
 };

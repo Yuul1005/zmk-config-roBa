@@ -1,5 +1,6 @@
 #include <dt-bindings/zmk/matrix_transform.h>
 #include <physical_layouts.dtsi>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
 
 / {
     chosen {
@@ -84,7 +85,7 @@
 
     kscan0: kscan {
         compatible = "zmk,kscan-gpio-matrix";
-        label = "KSCAN";
+        wakeup-source;
         diode-direction = "col2row";
             row-gpios
                 = <&xiao_d 1 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
@@ -112,17 +113,33 @@
         triggers-per-rotation = <10>;
     };
 
-    trackball_listener: trackball_listener {
-        compatible = "zmk,input-listener";
-        status = "disabled";
+    // DYA Studio の画面に表示するトラックボールとエンコーダー (位置と大きさは表示用の目安)
+    layout_trackball: layout_trackball {
+        compatible = "cormoran,physical-layout-trackball";
+        display-name = "Trackball";
+        size = <180>;
+        x = <900>;
+        y = <330>;
+        linked-device-identifiers = "mouse", "scroll";
+        linked-subsystems = "cormoran_rip", "cormoran_rip";
+    };
+
+    layout_encoder_left: layout_encoder_left {
+        compatible = "cormoran,physical-layout-rotary-encoder";
+        size = <80>;
+        x = <510>;
+        y = <40>;
+    };
+
+    layout_encoders: layout_encoders {
+        compatible = "cormoran,physical-layout-rotary-encoders";
+        display-name = "Encoder";
+        encoders = <&layout_encoder_left>;
     };
 };
 
-&spi0 {
-    status = "disabled";
-
-    trackball: trackball@0 {
-        status = "disabled";
-        reg = <0>;
-    };
-};
+// keys.h の RC() が上の配列定義の RC() と衝突するため、最後に読み込む
+#include <input/processors.dtsi>
+#include <input/processors/runtime-input-processor.dtsi>
+#include <behaviors/runtime_macro.dtsi>
+#include <behaviors/runtime_tapdance.dtsi>

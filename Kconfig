@@ -1,0 +1,5 @@
+config ROBA_BALL_ACTION
+    bool "Invoke behaviors by trackball movement"
+    default y
+    depends on DT_HAS_ROBA_INPUT_PROCESSOR_BALL_ACTION_ENABLED
+    depends on ZMK_POINTING && (!ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL)

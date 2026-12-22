@@ -1,16 +1,62 @@
 manifest:
+  defaults:
+    remote: cormoran
+    revision: main
   remotes:
-    - name: zmkfirmware
-      url-base: https://github.com/zmkfirmware
-    - name: kumamuk-git
-      url-base: https://github.com/kumamuk-git
+    - name: cormoran
+      url-base: https://github.com/cormoran
   projects:
+    # DYA Studio (Custom Studio Protocol) 対応のZMK
     - name: zmk
-      remote: zmkfirmware
-      revision: v0.3-branch
-      import: app/west.yml
-    - name: zmk-pmw3610-driver
-      remote: kumamuk-git
-      revision: main
+      revision: main+dya
+      clone-depth: 1
+      import:
+        file: app/west.yml
+    # main+dya が使う Zephyr 4.1
+    - name: zephyr
+      revision: v4.1.0+zmk-fixes+nrf-half-duplex-uart
+      clone-depth: 1
+      import:
+        name-blocklist:
+          - ci-tools
+          - hal_altera
+          - hal_cypress
+          - hal_infineon
+          - hal_microchip
+          - hal_nxp
+          - hal_openisa
+          - hal_xtensa
+          - hal_st
+          - hal_ti
+          - loramac-node
+          - mcuboot
+          - mcumgr
+          - net-tools
+          - openthread
+          - edtt
+          - trusted-firmware-m
+
+    # --- DYA Studio 用モジュール ---
+    # 土台: 設定の保存 / キーマップの高速読み込み
+    - name: zmk-feature-custom-settings
+    - name: zmk-feature-fast-keymap
+    # Keymap タブ: マクロ / コンボ / タップダンス / 押したキーの表示 / エンコーダー
+    - name: zmk-feature-runtime-macro
+    - name: zmk-feature-runtime-combo
+    - name: zmk-feature-runtime-tapdance
+      import: true
+    - name: zmk-feature-input-stream
+    - name: zmk-behavior-runtime-sensor-rotate
+    # Trackball タブ: センサードライバー / 感度・スクロール・オートマウス
+    - name: zmk-driver-pmw3610-with-custom-studio-rpc
+    - name: zmk-module-runtime-input-processor
+    # Connection タブ: Bluetooth接続先の管理
+    - name: zmk-module-ble-management
+    # Settings タブ: スリープ時間など / トラックボールとエンコーダーの表示
+    - name: zmk-module-settings-rpc
+    - name: zmk-feature-module-physical-layout
+    # 診断: FW・電池の情報 / フリーズなどの記録
+    - name: zmk-feature-device-info
+    - name: zmk-feature-watchdog
   self:
     path: config
